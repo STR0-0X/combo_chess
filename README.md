@@ -78,8 +78,8 @@ Moves and captures as normal, and that is all it does in a fight. What a pawn
 has instead is **mines**.
 
 **A pawn that captures leaves a mine on the square it came from.** It happens
-automatically, while your supply lasts — **3 mines per side** for the whole
-game. A pawn that merely advances lays nothing.
+automatically, every time — there is no limit. A pawn that merely advances
+lays nothing.
 
 A mine is visible to both players and stays until something sets it off.
 **Mines belong to nobody** — they are drawn identically and every mine is just
@@ -342,13 +342,13 @@ third-party runtime dependency and keeps working if a CDN doesn't.
 # Tuning
 
 Every rule is a live knob under **Settings**, applied immediately, including
-mid-game: mine supply, beam penetration, bishop ranges,
+mid-game: mines on or off, beam penetration, bishop ranges,
 respawn prices, revivals per piece, and when the snails arrive. The defaults
 came out of self-play analysis, not guesswork.
 
 | Knob | Default |
 |---|---|
-| Pawn mines per side | 3 |
+| Pawn mines | on |
 | Rook penetration | 1 |
 | Bishop capture range | 2 |
 | Bishop blast range | 3 |
@@ -356,7 +356,7 @@ came out of self-play analysis, not guesswork.
 | Revivals per piece | 1 |
 | Sudden death | half-move 160 |
 
-Setting *Pawn mines per side* to 0 turns mines off and gives pawns the older
+Setting *Pawn mines* to 0 turns mines off and gives pawns the older
 3-capture overrun chain instead.
 
 ## The opponent

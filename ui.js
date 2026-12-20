@@ -203,8 +203,8 @@ const App = {
       <h1>Settings</h1><p class="sub">changes apply immediately, including mid-game</p>
       <div class="cols">
         <div class="card"><h3>Pieces</h3>
-          ${knob("Pawn mines per side", "pawn_mines", 0, 8, null,
-                 "0 turns mines off and restores the 3-capture chain")}
+          ${knob("Pawn mines", "pawn_mines", 0, 1, null,
+                 "1 = on. 0 turns mines off and restores the 3-capture chain")}
           ${knob("Pawn max captures", "pawn_chain", 1, 6, null, "only used when mines are off")}
           ${knob("Rook penetration", "rook_penetration", 0, 7, null,
                  "bodies the beam kills behind its target")}
@@ -256,7 +256,7 @@ const App = {
       happens when a piece kills. Win by checkmate — or lose on the spot if a snail
       reaches your king.</p>
       <h3>Pawn &mdash; Minelayer</h3><p>A pawn that captures leaves a <b>mine</b> on
-      the square it came from, automatically, while its supply lasts (3 per side).
+      the square it came from, automatically, every time.
       <b>Mines belong to nobody</b> &mdash; they all look alike, and every one is as
       dangerous to the side that laid it. Promotion ends the turn.</p>
       <ul class="rl">
@@ -385,7 +385,6 @@ const App = {
           <div class="row"><span>White</span><select id="botW"></select></div>
           <div class="row"><span>Black</span><select id="botB"></select></div>
         </div>
-        <div id="mineLbl" class="dim small"></div>
         <p class="dim small">Drag a fallen piece from the tray onto your first two
           ranks to bring it back.</p>
         <b class="loghdr">Log</b><pre id="logBox" class="log"></pre>`}
@@ -766,8 +765,6 @@ const App = {
       hint.textContent = msg;
     }
     if (el("endTurnBtn")) el("endTurnBtn").disabled = !V.chain;
-    if (el("mineLbl")) el("mineLbl").textContent = V.minesOn
-      ? `Mines left   White ${V.mineSupply.w}    Black ${V.mineSupply.b}` : "";
     if (el("logBox")) { el("logBox").textContent = V.log.join("\n"); el("logBox").scrollTop = 1e6; }
     if (el("lessonBox")) {
       const L = el("lessonBox");

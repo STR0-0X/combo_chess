@@ -22,7 +22,7 @@ def _rc(k):
 
 DEFAULT_CFG = {
     'pawn_chain': 3,
-    'pawn_mines': 3,
+    'pawn_mines': 1,
     'rook_penetration': 1,
     'rook_beam_range': 0,
     'bishop_min_range': 2,
@@ -147,7 +147,6 @@ class Session:
             'mines': [[_k(k), v] for k, v in g.mines.items()],
             'stunned': [_k(sq) for sq, until in g.stunned.items()
                         if g.plies < until and g.board[sq[0]][sq[1]] is not None],
-            'mineSupply': g.mine_supply,
             'minesOn': g.mines_on(),
             'chain': (None if not g.chain else
                       {'sq': _k(g.chain['sq']), 'mode': g.chain['mode'],

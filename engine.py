@@ -566,8 +566,6 @@ class Game:
         self.spawn_at = None       # ply they arrive; None = use the setting
         self.mines = {}            # (r, c) -> colour that laid it
         self.stunned = {}          # (r, c) -> ply until which it cannot move
-        self.mine_supply = {'w': self.cfg.get('pawn_mines', 3),
-                            'b': self.cfg.get('pawn_mines', 3)}
 
     def snapshot(self):
         return {
@@ -595,7 +593,6 @@ class Game:
             'spawn_at': self.spawn_at,
             'mines': dict(self.mines),
             'stunned': dict(self.stunned),
-            'mine_supply': dict(self.mine_supply),
         }
 
     def restore(self, s):
@@ -623,7 +620,6 @@ class Game:
         self.spawn_at = s['spawn_at']
         self.mines = s['mines']
         self.stunned = s['stunned']
-        self.mine_supply = s['mine_supply']
 
     # -- helpers ------------------------------------------------------------
 
@@ -717,11 +713,9 @@ class Game:
         # a pawn that captures leaves a mine on the square it just vacated -
         # never inside a Fortress Zone, which is mine-proof
         if (kind == 'P' and is_capture and self.mines_on()
-                and self.mine_supply.get(color, 0) > 0
                 and src not in self.mines and board[src[0]][src[1]] is None
                 and not self.in_any_dome(src)):
             self.mines[src] = color
-            self.mine_supply[color] -= 1
             line += f" [mine left on {sq_name(*src)}]"
 
         # and whatever just landed may have stepped on one
@@ -851,7 +845,8 @@ class Game:
         return gone
 
     def mines_on(self):
-        """Mine mode replaces the pawn's capture chain."""
+        """Mine mode replaces the pawn's capture chain. Mines are unlimited:
+        any setting above 0 just means on."""
         return self.cfg.get('pawn_mines', 3) > 0
 
     def is_stunned(self, sq):
@@ -1085,7 +1080,7 @@ def mine_value(game, src, dst):
         return 0.0
     if game.board[dst[0]][dst[1]] is None:
         return 0.0
-    if game.mine_supply.get(pc[0], 0) <= 0 or game.in_any_dome(src):
+    if game.in_any_dome(src):
         return 0.0
     return 0.6
 

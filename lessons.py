@@ -16,7 +16,7 @@ LESSONS = [
         done=("The mine sits on d4. Nothing slides through it now - a rook "
               "or queen coming down that file stops on top of it - and it is "
               "just as dangerous to you as to them.\n\n"
-              "Three per side, and none can ever be laid inside a Fortress "
+              "No mine can ever be laid inside a Fortress "
               "Zone - a king detonates any mine he walks up to, harmlessly.")),
 
     dict(
