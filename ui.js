@@ -216,7 +216,6 @@ const App = {
                  "he only detonates from this range out")}
         </div>
         <div class="card"><h3>Economy</h3>
-          ${knob("Friendly fire cost", "friendly_fire_cost", 0, 6)}
           ${knob("Respawns per turn", "respawns_per_turn", 0, 4)}
           ${knob("Revivals per piece", "revivals", 0, 3, null,
                  "1 = a piece may come back once, then it is gone")}
@@ -296,12 +295,12 @@ const App = {
       not prevent check.</p>
       <h3>Friendly fire</h3><p>A body is a body. The Rook and Bishop may
       <b>deliberately target their own piece</b> to punch a beam through — never their
-      own King. Each friendly killed costs <b>2 CP</b> and can take you negative; while
-      your bank is below zero you cannot spend. <b>A King only ever dies to a direct
+      own King. Killing your own earns no CP. <b>A King only ever dies to a direct
       capture.</b></p>
-      <h3>Command Points</h3><p>+1 per kill, +2 for the Queen's, &minus;2 per friendly.
+      <h3>Command Points</h3><p>+1 per kill, +2 for the Queen's.
       Spend them to put a dead piece back on any empty square in your own first two
-      ranks. It is a <b>free action</b> — you still move. Pawn 2, Knight 3, Bishop 3,
+      ranks. It is a <b>free action</b> — you still move. On the turn it arrives, a
+      respawned piece may not move into a Fortress Zone. Pawn 2, Knight 3, Bishop 3,
       Rook 4, Queen 6. <b>Each piece can only come back once.</b></p>
       <h3>Check &amp; mate</h3><p>As in chess, plus castling and en passant. A respawn
       can block a check, so mate also means your opponent cannot afford a blocker. If
@@ -363,6 +362,7 @@ const App = {
       <div class="boardwrap"><canvas id="board"></canvas>
         <div id="msg" class="msg"><div class="mt"></div><div class="ms"></div>
           <div class="mdismiss"></div></div>
+        <div id="feed" class="feed"></div>
       </div>
       <div class="panel">
         <div id="turnLbl" class="turn"></div>
@@ -759,7 +759,7 @@ const App = {
       else if (V.chain && V.chain.mode === "knight")
         msg = "Tactical Vault: take a second target (red) or jump to safety (green).";
       else msg = "Green = move, red = capture, orange = collateral, purple X = your " +
-        "own piece dies (-CP). Rook and Bishop may fire into their own piece to punch " +
+        "own piece dies. Rook and Bishop may fire into their own piece to punch " +
         "through. Hover to isolate one shot. Mines belong to nobody: a slider " +
         "stops dead on one instead of passing, and whatever lands on a mine is " +
         "pinned for a turn.";
@@ -882,13 +882,34 @@ const App = {
       this.later(() => Sound.play("check"), 200);
     if (this.V.winner || this.V.draw) this.later(() => Sound.play("end"), 260);
     this.flashSquares(deaths.map(d => d.sq), own.length ? FF : CAP);
-    if (deaths.length >= 2 && !this.V.winner && !this.V.draw) {
-      const n = deaths.length, who = mover === "w" ? "White" : "Black";
-      this.say(n >= 4 ? "MASSACRE" : n === 3 ? "TRIPLE KILL" : "DOUBLE KILL",
-               `${who} takes ${n} pieces in one blow` +
-               (own.length ? ` \u2014 ${own.length} of them its own` : ""),
-               "combo", 1500);
-    }
+    for (const d of deaths) this.feedKill(ev.killer || (mover + "?"), d.piece);
+  },
+
+  /* The kill feed: one line per body, newest at the bottom, top-right of the
+     board. Each line holds for a few seconds and then fades out. */
+  feedKill(killer, victim) {
+    const feed = document.getElementById("feed");
+    if (!feed || !victim) return;
+    const NAMES = { K: "King", Q: "Queen", R: "Rook", B: "Bishop", N: "Knight", P: "Pawn" };
+    const tag = (p) => {
+      const s = document.createElement("span");
+      if (p[0] === "s") { s.className = "kn snail"; s.textContent = "Snail"; return s; }
+      s.className = "kn " + p[0];
+      s.textContent = (p[0] === "w" ? "White " : "Black ") + (NAMES[p[1]] || "");
+      return s;
+    };
+    const row = document.createElement("div");
+    const own = killer[0] === victim[0];
+    row.className = "kf" + (own ? " ff" : "");
+    const verb = document.createElement("span");
+    verb.className = "kv"; verb.textContent = "killed";
+    row.append(tag(killer), verb, tag(victim));
+    feed.style.left = (PAD + SQ * 8 - 6) + "px";
+    feed.style.top = (PAD + 6) + "px";
+    feed.appendChild(row);
+    while (feed.children.length > 6) feed.removeChild(feed.firstChild);
+    setTimeout(() => row.classList.add("out"), 3200);
+    setTimeout(() => row.remove(), 4200);
   },
 
   /* The big moments get said out loud, over the board. Transient notices fade
@@ -1044,6 +1065,7 @@ const App = {
     if (r.eaten.length) {
       Sound.play("ff", r.eaten.length, 0);
       this.flashSquares(r.eaten.map(e => e.sq), SNAIL_C);
+      for (const e of r.eaten) this.feedKill("s", e.piece);
     } else Sound.play("move");
     this.draw();
   },

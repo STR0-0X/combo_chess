@@ -188,8 +188,7 @@ The Rook and the Bishop may also **deliberately target their own piece** —
 sacrificing a pawn to punch the beam through into something worth more. They may
 never target their own King.
 
-Every friendly piece you kill costs you **2 CP**, and can take you negative.
-**While your bank is below zero you cannot spend anything.**
+Killing your own piece earns no CP and costs none.
 
 **A King can only ever be taken by a direct capture** — never by a beam, a
 blast, or a chain link, in either direction.
@@ -200,12 +199,15 @@ blast, or a chain link, in either direction.
 |---|---|
 | Kill | +1 |
 | Kill made by your Queen | +2 |
-| Friendly piece killed | −2 |
+| Friendly piece killed | 0 |
 
 CP is a running bank. It does not reset when you lose a piece.
 
 **Respawning** places a dead piece on **any empty square in your own first two
 ranks**. It is a free action — you still move that turn. One respawn per turn.
+**On the turn it arrives, a respawned piece may not move into a Fortress Zone** —
+any zone, even one it was placed inside. From the next turn it is an ordinary
+piece.
 Drag the piece from the tray beside the board; unaffordable pieces are greyed
 out.
 
@@ -340,7 +342,7 @@ third-party runtime dependency and keeps working if a CDN doesn't.
 # Tuning
 
 Every rule is a live knob under **Settings**, applied immediately, including
-mid-game: mine supply, beam penetration, bishop ranges, friendly-fire cost,
+mid-game: mine supply, beam penetration, bishop ranges,
 respawn prices, revivals per piece, and when the snails arrive. The defaults
 came out of self-play analysis, not guesswork.
 
@@ -350,7 +352,6 @@ came out of self-play analysis, not guesswork.
 | Rook penetration | 1 |
 | Bishop capture range | 2 |
 | Bishop blast range | 3 |
-| Friendly fire cost | 2 CP |
 | Respawn prices | P 2 · N 3 · B 3 · R 4 · Q 6 |
 | Revivals per piece | 1 |
 | Sudden death | half-move 160 |
@@ -376,7 +377,7 @@ engine.py       the rules. the single source of truth
 lessons.py      the eight tutorial boards
 bridge.py       the JSON seam between Python and the page
 vendor/         MicroPython compiled to WebAssembly (440 KB + loader)
-tests/          15 suites, run on CPython against engine.py
+tests/          16 suites, run on CPython against engine.py
 analysis/       self-play harness used for balance work
 ```
 

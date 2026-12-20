@@ -27,7 +27,6 @@ DEFAULT_CFG = {
     'rook_beam_range': 0,
     'bishop_min_range': 2,
     'bishop_blast_range': 3,
-    'friendly_fire_cost': 2,
     'respawns_per_turn': 1,
     'revivals': 1,
     'respawn_surcharge': 0,
@@ -244,6 +243,8 @@ class Session:
         self.undo_stack.append(g.snapshot())
         mover = g.turn
         step = g.chain['kills'] if g.chain else 0
+        sr, sc = _rc(src)
+        killer = g.board[sr][sc]          # who gets the credit in the kill feed
         before = len(g.log)
         g.apply(_rc(src), _rc(dst))
         deaths = self._record_deaths(mover)
@@ -252,6 +253,7 @@ class Session:
         v = self.view()
         v['event'] = {
             'deaths': deaths,
+            'killer': killer,
             'step': step,
             'promoted': 'promotes' in joined,
             'mined': ('MINE -' in joined or 'mine cleared' in joined),

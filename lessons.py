@@ -69,9 +69,7 @@ LESSONS = [
         board={'e1': 'wK', 'h8': 'bK', 'a1': 'wR', 'a3': 'wP', 'a4': 'bQ'},
         allow=[('a1', 'a3')],
         goal=lambda g: g.score['w']['value'] >= 4,
-        done=("A pawn for a queen. Killing your own costs 2 Command Points "
-              "and your bank is now negative - you cannot spend a thing until "
-              "it climbs back above zero.")),
+        done=("A pawn for a queen. Killing your own piece earns no CP.")),
 
     dict(
         name="The Fortress Zone",

@@ -463,6 +463,11 @@ def _chain_escapes(game, color, depth=0):
 def legal_moves(game, color):
     """Every (src, dst) that can end a turn without leaving your King attacked."""
     out = []
+    # A piece respawned this turn arrives from off the board, so it may not
+    # step into any Fortress Zone yet - not even one it was placed inside.
+    # Without this, a respawn could give check and the move after it take
+    # the King before the opponent ever had a turn.
+    domes = fortress(game.board, 'w') | fortress(game.board, 'b')
     for r in range(8):
         for c in range(8):
             p = game.board[r][c]
@@ -472,6 +477,8 @@ def legal_moves(game, color):
                                 rights=game.rights, ep=game.ep,
                                 stunned=game.is_stunned((r, c)))
             for dst in q | caps:
+                if (r, c) == game.fresh and dst in domes:
+                    continue
                 snap = game.snapshot()
                 game.apply((r, c), dst)
                 ok = _chain_escapes(game, color)
@@ -541,6 +548,7 @@ class Game:
         self.winner = None
         self.chain = None          # {'sq':(r,c), 'kills':int, 'mode':str}
         self.respawns_used = 0
+        self.fresh = None          # square of the piece respawned this turn
         self.log = []
         self.score = {c: {'kills': 0, 'value': 0, 'ff': 0, 'best': 0}
                       for c in 'wb'}
@@ -570,6 +578,7 @@ class Game:
             'winner': self.winner,
             'chain': dict(self.chain) if self.chain else None,
             'respawns_used': self.respawns_used,
+            'fresh': self.fresh,
             'log': list(self.log),
             'score': {k: dict(v) for k, v in self.score.items()},
             'turn_kills': self.turn_kills,
@@ -597,6 +606,7 @@ class Game:
         self.winner = s['winner']
         self.chain = s['chain']
         self.respawns_used = s['respawns_used']
+        self.fresh = s.get('fresh')
         self.log = s['log']
         self.score = s['score']
         self.turn_kills = s['turn_kills']
@@ -633,9 +643,9 @@ class Game:
         if victim[1] == 'K':
             self.winner = attacker_color
         if victim[0] == attacker_color:
-            self.cp[attacker_color] -= self.cfg['friendly_fire_cost']
+            # friendly fire earns nothing and costs nothing - the body is the price
             self.score[attacker_color]['ff'] += 1
-            return f" [FF -{self.cfg['friendly_fire_cost']} {NAME[victim[1]]}]"
+            return f" [FF {NAME[victim[1]]}]"
         gain = 2 if attacker_kind == 'Q' else 1
         self.cp[attacker_color] += gain
         self.score[attacker_color]['kills'] += 1
@@ -796,6 +806,7 @@ class Game:
                         f"at {sq_name(r,c)} (-{cost} CP)")
         self.respawns_used += 1
         self.spawned[color] += 1
+        self.fresh = (r, c)
 
     def can_respawn(self, kind):
         color = self.turn
@@ -991,6 +1002,7 @@ class Game:
         self.turn_kills = 0
         self.chain = None
         self.respawns_used = 0
+        self.fresh = None
         self.turn = opp(self.turn)
         self.plies += 1
         self.sweep_mines()

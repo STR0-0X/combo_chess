@@ -140,6 +140,28 @@
   .msg.check .mt { color: #ff8a84; }
   .msg.snail  { border-color: #c9a227; }
   .msg.snail .mt { color: #f0cf5a; }
+  /* ---- the kill feed: shooter-style, top-right of the board ---- */
+  .feed {
+    position: absolute; transform: translateX(-100%); z-index: 4;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+    pointer-events: none;
+  }
+  .kf {
+    display: flex; align-items: center; gap: 7px; padding: 4px 8px;
+    background: rgba(12, 10, 9, .78); border-left: 3px solid #e08a3c;
+    border-radius: 2px; font-size: 12px; font-weight: 700; letter-spacing: .3px;
+    white-space: nowrap; animation: kfIn .15s ease-out;
+    transition: opacity 1s ease;
+  }
+  .kf.out { opacity: 0; }
+  .kf.ff { border-left-color: #b5449b; }
+  .kf .kn { padding: 1px 6px; border-radius: 2px; }
+  .kf .kn.w { background: #efe9e1; color: #1b1816; }
+  .kf .kn.b { background: #1b1816; color: #efe9e1; box-shadow: inset 0 0 0 1px #6b625a; }
+  .kf .kn.snail { background: #c9a227; color: #1b1816; }
+  .kf .kv { color: #e08a3c; font-size: 10px; text-transform: uppercase; letter-spacing: .8px; }
+  .kf.ff .kv { color: #d46bc0; }
+  @keyframes kfIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
   .msg.combo  { border-color: #e08a3c; }
   .msg.combo .mt { color: #ffb067; }
   .msg.over   { border-color: #e8d24a; pointer-events: auto; }
