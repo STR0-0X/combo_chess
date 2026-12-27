@@ -25,7 +25,7 @@ DEFAULT_CFG = {
     'pawn_mines': 1,
     'rook_penetration': 1,
     'rook_beam_range': 0,
-    'bishop_min_range': 2,
+    'bishop_min_range': 1,
     'bishop_blast_range': 3,
     'respawns_per_turn': 1,
     'revivals': 1,

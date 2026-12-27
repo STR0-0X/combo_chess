@@ -33,18 +33,17 @@ LESSONS = [
 
     dict(
         name="The Bishop",
-        text=("The bishop is artillery. He cannot touch the black pawn right "
-              "next to him on b2 - try it, there is no red square there.\n\n"
-              "But reach out three squares and he lands on his victim and "
-              "detonates. Take f4."),
+        text=("The bishop is artillery. He captures at any distance, but from "
+              "three squares out or more he lands on his victim and "
+              "detonates.\n\n"
+              "Take f4."),
         board={'e1': 'wK', 'a8': 'bK', 'c1': 'wB', 'b2': 'bP',
                'f4': 'bP', 'g5': 'bR', 'e5': 'bN', 'g3': 'bP'},
         allow=[('c1', 'f4')],
         goal=lambda g: g.score['w']['kills'] >= 4,
         done=("Four pieces from one capture - the victim plus the three "
               "diagonal tiles ahead of where he landed.\n\n"
-              "And he is now deep in enemy ground and cannot defend himself. "
-              "That is what the blast costs.")),
+              "From one or two squares away he captures without the blast.")),
 
     dict(
         name="The Rook",

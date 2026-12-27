@@ -39,7 +39,7 @@ don't have to learn a new game, only what happens when you take something.
 |---|---|
 | **Pawn** | Doesn't chain — it *mines*. Every capture leaves one behind. Mines stop sliders dead and pin whatever lands on them, whoever laid them. |
 | **Knight** | After a capture, either kill again or leap away to safety. |
-| **Bishop** | Can't touch anything adjacent. From three squares out he lands on his victim and destroys the three diagonal tiles ahead. |
+| **Bishop** | Captures at any distance. From three squares out he lands on his victim and destroys the three diagonal tiles ahead. |
 | **Rook** | Lands on what it kills; the beam carries through one more body. Empty squares are free. |
 | **Queen** | No tricks. Her kills bank double. |
 | **King** | Projects a 3×3 dome that stops beams, blasts and chains at its edge. |
@@ -133,11 +133,9 @@ Either option ends the turn. You may also decline both and stop.
 
 ### Bishop — Mortar
 
-Moves as normal along the diagonals, any distance.
+Moves and captures as normal along the diagonals, any distance.
 
-- **Adjacent (1 square):** cannot capture at all. The Bishop is defenceless in
-  the ring of squares around him.
-- **2 squares:** captures normally.
+- **1 or 2 squares:** captures normally.
 - **3+ squares:** captures, lands on the victim's square, and **destroys the
   three diagonal tiles ahead of the landing square** — the one straight ahead
   and the two to either side. Friend or foe.
@@ -229,11 +227,7 @@ Because the King can only be taken by a **direct** capture, check ignores every
 special ability. You are in check if an enemy piece could capture your King with
 an ordinary capture on its next turn.
 
-Two consequences worth remembering:
-
-- **A Bishop adjacent to your King gives no check**, since it cannot capture at
-  that range.
-- **The Fortress Zone does not prevent check.**
+**The Fortress Zone does not prevent check.**
 
 You may not make a move that leaves your own King in check.
 
@@ -350,7 +344,7 @@ came out of self-play analysis, not guesswork.
 |---|---|
 | Pawn mines | on |
 | Rook penetration | 1 |
-| Bishop capture range | 2 |
+| Bishop capture range | 1 |
 | Bishop blast range | 3 |
 | Respawn prices | P 2 · N 3 · B 3 · R 4 · Q 6 |
 | Revivals per piece | 1 |
@@ -378,7 +372,8 @@ lessons.py      the eight tutorial boards
 bridge.py       the JSON seam between Python and the page
 vendor/         MicroPython compiled to WebAssembly (440 KB + loader)
 tests/          16 suites, run on CPython against engine.py
-analysis/       self-play harness used for balance work
+cluster/        self-play on Kubernetes: simulator, Dockerfile, Job
+analysis/       older balance scripts, written for earlier versions of the rules
 ```
 
 The split is strict. `engine.py` holds every rule, every legal move, every blast
@@ -407,10 +402,58 @@ for t in tests/*.py; do python3 "$t"; done
 They cover piece abilities, the Fortress Zone from every direction, friendly
 fire, check and mate, one-life respawns, mines (laying, blocking, pinning, and
 what a blast does to them), castling in every legal and illegal case, and the
-snails. In `analysis/`, `simulate.py`, `sweep.py` and `safety.py` are the
-self-play harness; `control.py` runs the same agent on vanilla chess as a
-baseline, which is how the piece balance was checked against real chess rather
-than against intuition.
+snails.
+
+---
+
+# Self-play on Kubernetes
+
+[![Kubernetes self-play](https://github.com/STR0-0X/combo_chess/actions/workflows/selfplay.yml/badge.svg)](https://github.com/STR0-0X/combo_chess/actions/workflows/selfplay.yml)
+
+Piece balance is measured, not guessed. The Hard bot plays itself on the live
+rules, then on standard chess with the same seeds, and the report compares how
+much of the killing each piece does.
+
+The games run as a Kubernetes **Indexed Job**: 20 pods, four at a time, 25 seeds
+each under both rulesets. That is 1,000 games.
+
+- **No two pods play the same games.** Kubernetes numbers each pod, and the
+  number picks its seeds.
+- **A restarted pod cannot skew the numbers.** Every game is stored under its
+  ruleset and seed, so a repeat is counted once.
+- **Every run is reproducible.** The same seeds give the same games.
+- **Results come back through the pod logs**, one line of JSON per game, so the
+  cluster needs no shared storage.
+
+This is how the Bishop's rule was settled. When he could not capture an adjacent
+piece he made 9.7% of kills, against 16.6% in standard chess. Letting him capture
+at any distance, with the blast still starting at three squares, brought him to
+16.1%.
+
+| Share of kills | Combo Chess | Standard chess |
+|---|---|---|
+| Pawn | 18.9% | 16.7% |
+| Knight | 13.9% | 10.4% |
+| Bishop | 16.1% | 16.6% |
+| Rook | 26.6% | 23.2% |
+| Queen | 18.8% | 25.7% |
+| King | 5.6% | 7.3% |
+
+500 games per ruleset. Margins of error are about one point or less.
+
+To run it on your own machine with Docker and minikube:
+
+```
+minikube start --driver=docker --cpus=4 --memory=4096
+docker build -t combo-selfplay:1 -f cluster/Dockerfile .
+minikube image load combo-selfplay:1
+kubectl apply -f cluster/job.yaml
+kubectl wait --for=condition=complete job/combo-selfplay --timeout=60m
+kubectl logs -l app=combo-selfplay --tail=-1 > results.jsonl
+python3 cluster/selfplay.py report results.jsonl
+```
+
+Or skip the cluster: `python3 cluster/selfplay.py play --games 500 --workers 4 --out results.jsonl`
 
 ---
 

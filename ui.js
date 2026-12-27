@@ -211,7 +211,7 @@ const App = {
           ${knob("Rook beam range", "rook_beam_range", 0, 8, null,
                  "0 = unlimited; empty squares are always free")}
           ${knob("Bishop capture range", "bishop_min_range", 1, 7, null,
-                 "he cannot capture closer than this")}
+                 "1 = captures at any distance; higher = cannot capture closer than this")}
           ${knob("Bishop blast range", "bishop_blast_range", 1, 7, null,
                  "he only detonates from this range out")}
         </div>
@@ -279,9 +279,8 @@ const App = {
       <h3>Knight &mdash; Tactical Vault</h3><p>After a capture, either make a second
       L-jump capture <i>or</i> a non-capturing jump to escape. Either ends the turn; you
       may decline both.</p>
-      <h3>Bishop &mdash; Mortar</h3><p>Moves freely on the diagonal. <b>Cannot capture
-      anything adjacent.</b> At two squares it captures normally. From <b>three or
-      more</b> it lands on the victim and destroys the three diagonal tiles ahead of the
+      <h3>Bishop &mdash; Mortar</h3><p>Moves and captures as normal. From <b>three
+      squares or more</b> it lands on the victim and destroys the three diagonal tiles ahead of the
       landing square — friend or foe.</p>
       <h3>Rook &mdash; Piercing Beam</h3><p>Lands on the victim's square; the beam
       continues through <b>one more body</b> behind it. Empty squares cost it nothing.

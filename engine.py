@@ -158,7 +158,7 @@ def square_attacked(board, mines, cfg, sq, by_color):
     """Could `by_color` capture a piece standing on `sq`?
 
     Defined by actually putting a dummy piece there, which gets the awkward
-    cases right for free: a Bishop inside its minimum range attacks nothing,
+    cases right for free: a Bishop inside bishop_min_range attacks nothing,
     and a Pawn attacks its diagonals but not the square straight ahead.
     """
     r0, c0 = sq
@@ -417,7 +417,7 @@ def collateral_for(board, src, dst, cfg):
 #
 # A King can only be taken by a DIRECT capture, so beams, blasts and chain
 # links are irrelevant here. Check is therefore ordinary attack detection.
-# The one twist: a Bishop inside its minimum range gives no check at all.
+# If bishop_min_range is set above 1, a Bishop closer than that gives no check.
 # ----------------------------------------------------------------------------
 
 def gives_check(board, mines, cfg, color):

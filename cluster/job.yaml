@@ -1,0 +1,30 @@
+# 20 pods x 25 seeds = 500 games per ruleset, 4 pods at a time.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: combo-selfplay
+  labels:
+    app: combo-selfplay
+spec:
+  completionMode: Indexed    # gives each pod a number, 0 to 19: its seeds
+  completions: 20            # how many pods in total
+  parallelism: 4             # how many run at once
+  backoffLimit: 5
+  template:
+    metadata:
+      labels:
+        app: combo-selfplay
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: selfplay
+          image: combo-selfplay:1
+          imagePullPolicy: Never    # use the image loaded into minikube
+          args: ["play", "--games", "25"]
+          resources:
+            requests:
+              cpu: 500m
+              memory: 64Mi
+            limits:
+              cpu: "1"
+              memory: 256Mi
