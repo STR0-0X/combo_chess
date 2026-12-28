@@ -231,7 +231,9 @@ def gen_moves(board, mines, r, c, cfg, chain_mode=None, want_ff=True,
         # A Fortress Zone stops combo chains the same way it stops beams:
         # nothing may ENTER it mid-chain. A chain already inside continues.
         q = {d for d in q if not zone_blocks(board, (r, c), d)}
-        caps = {d for d in caps if not zone_blocks(board, (r, c), d)}
+        # and a King is never taken by a chain link, wherever it started.
+        caps = {d for d in caps if not zone_blocks(board, (r, c), d)
+                and board[d[0]][d[1]][1] != 'K'}
         return q, caps
     q, caps = _gen_raw(board, mines, r, c, cfg, chain_mode, want_ff)
     if kind == 'K' and rights:
@@ -413,22 +415,23 @@ def collateral_for(board, src, dst, cfg):
 
 
 # ----------------------------------------------------------------------------
-# check / checkmate / stalemate
+# check / checkmate
 #
 # A King can only be taken by a DIRECT capture, so beams, blasts and chain
 # links are irrelevant here. Check is therefore ordinary attack detection.
 # If bishop_min_range is set above 1, a Bishop closer than that gives no check.
 # ----------------------------------------------------------------------------
 
-def gives_check(board, mines, cfg, color):
-    """Can `color` capture the enemy King with a direct first capture?"""
+def gives_check(board, mines, cfg, color, pinned=()):
+    """Can `color` capture the enemy King with a direct first capture?
+    `pinned` holds squares whose piece cannot move on its next turn."""
     ek = king_pos(board, opp(color))
     if ek is None:
         return False
     for r in range(8):
         for c in range(8):
             p = board[r][c]
-            if p is None or p[0] != color:
+            if p is None or p[0] != color or (r, c) in pinned:
                 continue
             _, caps = gen_moves(board, mines, r, c, cfg, want_ff=False)
             if ek in caps:
@@ -440,11 +443,20 @@ def in_check(board, mines, cfg, color):
     return gives_check(board, mines, cfg, opp(color))
 
 
+def king_open(game, color):
+    """Could `color`'s King really be captured on the opponent's next turn? A
+    piece that a mine still holds then is no threat."""
+    foe = opp(color)
+    when = game.plies if game.turn == foe else game.plies + 1
+    pinned = [sq for sq, until in game.stunned.items() if when < until]
+    return gives_check(game.board, game.mines, game.cfg, foe, pinned)
+
+
 def _chain_escapes(game, color, depth=0):
     """Depth-first over an open combo: can this chain finish safely?"""
     if game.winner == color:
         return True
-    if not in_check(game.board, game.mines, game.cfg, color):
+    if not king_open(game, color):
         return True                      # stopping the chain here is legal
     if game.chain is None or depth > 3:
         return False
@@ -461,12 +473,15 @@ def _chain_escapes(game, color, depth=0):
 
 
 def legal_moves(game, color):
-    """Every (src, dst) that can end a turn without leaving your King attacked."""
+    """Every (src, dst) that `color` may play.
+
+    The game is won by taking the King, so nothing here protects yours: moving
+    into check, or ignoring one, is allowed and simply loses him."""
     out = []
     # A piece respawned this turn arrives from off the board, so it may not
     # step into any Fortress Zone yet - not even one it was placed inside.
-    # Without this, a respawn could give check and the move after it take
-    # the King before the opponent ever had a turn.
+    # Without this, a respawn could take the King before the opponent ever
+    # had a turn.
     domes = fortress(game.board, 'w') | fortress(game.board, 'b')
     for r in range(8):
         for c in range(8):
@@ -479,35 +494,53 @@ def legal_moves(game, color):
             for dst in q | caps:
                 if (r, c) == game.fresh and dst in domes:
                     continue
-                snap = game.snapshot()
-                game.apply((r, c), dst)
-                ok = _chain_escapes(game, color)
-                game.restore(snap)
-                if ok:
-                    out.append(((r, c), dst))
+                out.append(((r, c), dst))
     return out
 
 
-def blocking_respawns(game, color):
-    """Respawns that break a check on their own (a free action, so it counts)."""
+def _is_safe(game, color, src, dst):
+    snap = game.snapshot()
+    game.apply(src, dst)
+    ok = _chain_escapes(game, color)
+    game.restore(snap)
+    return ok
+
+
+def safe_moves(game, color):
+    """The legal moves that do not leave your own King open to capture. When
+    there are none, and no respawn helps, it is checkmate."""
+    return [m for m in legal_moves(game, color) if _is_safe(game, color, *m)]
+
+
+def has_safe_move(game, color):
+    return any(_is_safe(game, color, *m) for m in legal_moves(game, color))
+
+
+def saving_respawns(game, color, first=False):
+    """Respawns that leave a safe move to play, for a side that has none. The
+    new piece may block, or move off its square to block or capture."""
     out = []
-    if not in_check(game.board, game.mines, game.cfg, color):
-        return out
-    for kind in 'PNBRQ':
+    for kind in sorted(set(game.dead[color])):
         if not game.can_respawn(kind):
             continue
-        for (r, c) in game.respawn_squares():
-            game.board[r][c] = color + kind
-            safe = not in_check(game.board, game.mines, game.cfg, color)
-            game.board[r][c] = None
-            if safe:
-                out.append((kind, (r, c)))
+        for sq in sorted(game.respawn_squares()):
+            snap = game.snapshot()
+            game.respawn(kind, *sq)
+            blocked = not king_open(game, color)
+            ok = any(_is_safe(game, color, a, b)
+                     for a, b in legal_moves(game, color)
+                     if blocked or a == sq)
+            game.restore(snap)
+            if ok:
+                out.append((kind, sq))
+                if first:
+                    return out
     return out
 
 
 def pinned_out(game, color):
     """True when `color` has no legal move ONLY because its pieces are pinned
-    by mines. That is a lost turn, never a stalemate."""
+    by mines."""
     if not game.stunned:
         return False
     freed = {sq: until for sq, until in game.stunned.items()}
@@ -519,16 +552,21 @@ def pinned_out(game, color):
 
 
 def status(game, color):
-    """'check', 'checkmate', 'stalemate', 'pinned' or None for the side to
-    move. 'pinned' means every move is mined shut - the turn just passes."""
-    checked = in_check(game.board, game.mines, game.cfg, color)
-    if legal_moves(game, color):
+    """'check', 'checkmate', 'pinned', 'blocked' or None for the side to move.
+
+    'check' is a warning, not a restriction: the King can be taken next turn.
+    'checkmate' means he will be, whatever `color` does - every move, with or
+    without a respawn first, leaves him open. 'pinned' (every move is mined
+    shut) and 'blocked' (no move at all) both just pass the turn."""
+    checked = king_open(game, color)
+    if (game.chain or has_safe_move(game, color)
+            or saving_respawns(game, color, first=True)):
         return 'check' if checked else None
-    if checked and blocking_respawns(game, color):
-        return 'check'
+    if checked or legal_moves(game, color):
+        return 'checkmate'
     if pinned_out(game, color):
         return 'pinned'
-    return 'checkmate' if checked else 'stalemate'
+    return 'blocked'
 
 
 # ----------------------------------------------------------------------------
@@ -801,16 +839,23 @@ class Game:
         self.respawns_used += 1
         self.spawned[color] += 1
         self.fresh = (r, c)
+        # Arriving on a mine sets it off: the piece cannot move this turn and
+        # is free again on its owner's next one.
+        if (r, c) in self.mines:
+            del self.mines[(r, c)]
+            self.stunned[(r, c)] = self.plies + 1
+            self.log.append(f"   [MINE - {NAME[kind[0]]} pinned until next turn]")
 
-    def can_respawn(self, kind):
-        color = self.turn
+    def can_respawn(self, kind, color=None):
+        color = color or self.turn
         if kind not in self.dead[color]:
             return False
         if self.cp[color] < 0:
             return False                    # locked while in debt
-        if self.cp[color] < self.respawn_cost(kind):
+        if self.cp[color] < self.respawn_cost(kind, color):
             return False
-        if self.respawns_used >= self.cfg['respawns_per_turn']:
+        if (color == self.turn
+                and self.respawns_used >= self.cfg['respawns_per_turn']):
             return False
         return True
 
@@ -970,7 +1015,7 @@ class Game:
         K vs K, and K+minor vs K. A Rook or Queen can still mate, so those
         do NOT count as insufficient."""
         for col in 'wb':
-            if any(self.can_respawn(k) for k in set(self.dead[col])):
+            if any(self.can_respawn(k, col) for k in set(self.dead[col])):
                 return False
         for col in 'wb':
             minors = 0
@@ -1010,6 +1055,8 @@ class Game:
         elif self.insufficient_material():
             self.draw_reason = "insufficient material"
             self.log.append("DRAW - insufficient material")
+        if not self.cfg.get('repetition_draw', 0):
+            return                     # only the normal-chess control uses it
         key = self.position_key()
         self.history.append(key)
         if self.history.count(key) >= 3:
@@ -1110,31 +1157,65 @@ def best_reply(game, color):
     return best
 
 
+def chain_choice(game, greedy=True):
+    """The bot's next link in an open combo, or None to stop here. It will not
+    leave its own King open to capture if any other option exists."""
+    sq, mode = game.chain['sq'], game.chain['mode']
+    color = game.turn
+    q, caps = gen_moves(game.board, game.mines, *sq, game.cfg, mode)
+    if mode != 'knight':
+        q = set()
+
+    def safe(d):
+        snap = game.snapshot()
+        game.apply(sq, d)
+        ok = _chain_escapes(game, color)
+        game.restore(snap)
+        return ok
+
+    kills, jumps = sorted(caps), sorted(q)
+    safe_kills = [d for d in kills if safe(d)]
+    safe_jumps = [d for d in jumps if safe(d)]
+    if safe_kills or safe_jumps:
+        kills, jumps = safe_kills, safe_jumps
+    elif not king_open(game, color):
+        return None
+    if kills:
+        if not greedy:
+            return random.choice(kills)
+        best = max(kills, key=lambda d: swing(game, sq, d))
+        if swing(game, sq, best) > 0:
+            return best
+    return random.choice(jumps) if jumps else None
+
+
 def finish_chain(game, greedy=True):
     """Play out an open combo. Returns once the turn has ended."""
     guard = 0
     while game.chain and not game.winner and guard < 8:
         guard += 1
-        sq, mode = game.chain['sq'], game.chain['mode']
-        q, caps = gen_moves(game.board, game.mines, *sq, game.cfg, mode)
-        best_c = max((swing(game, sq, d) for d in caps), default=0.0)
-        if caps and (not greedy or best_c > 0):
-            d = max(caps, key=lambda d: swing(game, sq, d)) if greedy \
-                else random.choice(list(caps))
-            game.apply(sq, d)
-        elif mode == 'knight' and q:
-            game.apply(sq, random.choice(list(q)))   # vault clear
-        else:
+        d = chain_choice(game, greedy)
+        if d is None:
             game.end_turn()
+        else:
+            game.apply(game.chain['sq'], d)
 
 
-def bot_pick(game, level, legal):
-    """Choose (src, dst) for the side to move."""
+def bot_pick(game, level, legal, screened=False):
+    """Choose (src, dst) for the side to move. `screened` says `legal` holds
+    only safe moves already."""
     if not legal:
         return None
+    colour = game.turn
+    # a King left open is taken, at every level
+    for src, dst in legal:
+        if game.board[dst[0]][dst[1]] == opp(colour) + 'K':
+            return src, dst
+    if not screened:
+        safe = set(safe_moves(game, colour))
+        legal = [m for m in legal if m in safe] or legal
     if level == 'random':
         return random.choice(legal)
-    colour = game.turn
     scored = []
     for (src, dst) in legal:
         scored.append((swing(game, src, dst), (src, dst)))
@@ -1182,12 +1263,33 @@ def bot_pick(game, level, legal):
 
 
 def bot_respawn(game):
-    """Bring back the most valuable affordable piece. Respawning is free."""
-    kinds = sorted(set(game.dead[game.turn]),
-                   key=lambda e: VALUE[e[0]], reverse=True)
-    squares = list(game.respawn_squares())
-    for k in kinds:
-        if game.can_respawn(k) and squares:
-            game.respawn(k, *random.choice(squares))
+    """Bring back the most valuable affordable piece. Respawning is free. If
+    only a respawn saves the King, that comes first."""
+    color = game.turn
+
+    def pick(options):
+        best = max(VALUE[k[0]] for k, _ in options)
+        return random.choice([o for o in options if VALUE[o[0][0]] == best])
+
+    kinds = [k for k in sorted(set(game.dead[color])) if game.can_respawn(k)]
+    squares = sorted(game.respawn_squares())
+    if not kinds or not squares:
+        return False
+    if not has_safe_move(game, color):
+        saves = saving_respawns(game, color)
+        if saves:
+            kind, sq = pick(saves)
+            game.respawn(kind, *sq)
             return True
+    # a mined square costs the new piece its move, so use one only if forced
+    squares = [sq for sq in squares if sq not in game.mines] or squares
+    kind, _ = pick([(k, None) for k in kinds])
+    while squares:
+        sq = random.choice(squares)
+        snap = game.snapshot()
+        game.respawn(kind, *sq)
+        if has_safe_move(game, color):
+            return True
+        game.restore(snap)             # it would smother its own King
+        squares.remove(sq)
     return False

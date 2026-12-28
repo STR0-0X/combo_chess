@@ -62,4 +62,28 @@ print("K+R vs K -> NOT a draw (rook can mate)")
 g=G([('e1','wK'),('e8','bK')]); g.dead['w']=['Q']; g.cp['w']=6
 assert not g.insufficient_material()
 print("K vs K but a Queen is affordable -> NOT a draw")
+for turn in 'wb':                     # whoever is to move
+    g=G([('e1','wK'),('e8','bK')]); g.dead['b']=['Q']; g.cp['b']=6; g.turn=turn
+    assert not g.insufficient_material(), turn
+print("  ... and the same when it is the waiting side that can buy it")
+
+# --- nothing else is a draw ---
+import bridge
+s=bridge.Session(); s.new_game(-1); g=s.game
+k=lambda q:(8-int(q[1]))*8+"abcdefgh".index(q[0])
+for _ in range(5):
+    for a,b in (('g1','f3'),('g8','f6'),('f3','g1'),('f6','g8')): v=s.do_move(k(a),k(b))
+assert v['draw'] is None and v['legal']; print("repeating a position -> NOT a draw")
+real=cc.legal_moves
+def one_side(game,color): return [] if color=='w' else real(game,color)
+s=bridge.Session(); s.new_game(-1)
+cc.legal_moves=bridge.legal_moves=one_side
+try: v=s.view()
+finally: cc.legal_moves=bridge.legal_moves=real
+assert v['turn']=='b' and v['draw'] is None and v['legal']; print("no move at all -> turn passes")
+s=bridge.Session(); s.new_game(-1)
+cc.legal_moves=bridge.legal_moves=lambda game,color: []
+try: v=s.view()
+finally: cc.legal_moves=bridge.legal_moves=real
+assert v['draw']=='neither side can move'; print("neither side can ever move -> draw")
 print("\nCASTLING / EP / DRAW TESTS PASSED")

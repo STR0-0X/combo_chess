@@ -253,8 +253,8 @@ const App = {
   rulesBody() {
     return `<div class="rules">
       <p><b>Every piece moves exactly as it does in chess.</b> What changes is what
-      happens when a piece kills. Win by checkmate — or lose on the spot if a snail
-      reaches your king.</p>
+      happens when a piece kills. Checkmate the enemy king or capture him to win — or lose on the spot if a snail
+      reaches yours.</p>
       <h3>Pawn &mdash; Minelayer</h3><p>A pawn that captures leaves a <b>mine</b> on
       the square it came from, automatically, every time.
       <b>Mines belong to nobody</b> &mdash; they all look alike, and every one is as
@@ -290,21 +290,26 @@ const App = {
       <h3>King &mdash; Fortress Zone</h3><p>Projects a 3&times;3 aura. <b>Nothing may
       enter it from outside</b> — beams stop at the perimeter, blast tiles inside are
       spared, combo chains cannot step across. This applies to both zones and whoever
-      fired, so your own beam is stopped by your own king's pocket. An ordinary capture still walks in. The zone does
-      not prevent check.</p>
+      fired, so your own beam is stopped by your own king's pocket. An ordinary capture still walks in. That
+      includes capturing the king himself.</p>
       <h3>Friendly fire</h3><p>A body is a body. The Rook and Bishop may
       <b>deliberately target their own piece</b> to punch a beam through — never their
-      own King. Killing your own earns no CP. <b>A King only ever dies to a direct
-      capture.</b></p>
+      own King. Killing your own earns no CP. <b>A King only ever dies to an ordinary
+      capture</b> — never a beam, a blast or a combo.</p>
       <h3>Command Points</h3><p>+1 per kill, +2 for the Queen's.
       Spend them to put a dead piece back on any empty square in your own first two
       ranks. It is a <b>free action</b> — you still move. On the turn it arrives, a
-      respawned piece may not move into a Fortress Zone. Pawn 2, Knight 3, Bishop 3,
+      respawned piece may not move into a Fortress Zone. Put it on a mine and it is pinned
+      until your next turn. Pawn 2, Knight 3, Bishop 3,
       Rook 4, Queen 6. <b>Each piece can only come back once.</b></p>
-      <h3>Check &amp; mate</h3><p>As in chess, plus castling and en passant. A respawn
-      can block a check, so mate also means your opponent cannot afford a blocker. If
-      every move you have is mined shut, that is not stalemate — you forfeit the
-      turn.</p>
+      <h3>Check</h3><p>A warning that your king can be captured next turn. You do not
+      have to answer it, and a king left in check can be taken. <b>Checkmate</b> ends the
+      game at once: every move gets the king captured, and no respawn saves him.
+      Castling and en passant work as in chess. If you have no move, or
+      every one is mined shut, you forfeit the turn.</p>
+      <h3>Draw</h3><p>Neither side has the pieces to take the other king: bare kings, or a
+      single Knight or Bishop, with no respawn anyone can afford. It is also a
+      draw if the snails eat both kings on the same crawl.</p>
       <h3>Sudden death &mdash; the snails</h3><p>At half-move <b>160</b> two snails
       arrive on a5 and h4, each four steps from the king it hunts, and crawl one square
       after <b>every second half-move</b>. Nothing captures them, nothing blocks them,
@@ -964,7 +969,8 @@ const App = {
                              : "DRAW";
       const sub = V.winner
         ? (snail ? "A snail reached the king. Nothing could have stopped it."
-                 : "Checkmate.")
+                 : (V.log[V.log.length - 1] || "").indexOf("CHECKMATE") >= 0
+                   ? "Checkmate." : "The king was captured.")
         : V.draw.charAt(0).toUpperCase() + V.draw.slice(1);
       // in a lesson the board is now frozen, so offer the exits
       this.say(title, sub, "over", 0,
@@ -984,7 +990,7 @@ const App = {
       return;
     }
     if (V.status === "check" && prev !== "check")
-      this.say("CHECK", (V.turn === "w" ? "White" : "Black") + " must answer it.",
+      this.say("CHECK", (V.turn === "w" ? "White" : "Black") + "'s king can be captured.",
                "check", 1500);
   },
 

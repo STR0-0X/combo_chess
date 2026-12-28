@@ -99,21 +99,28 @@ class Session:
         legal = []
         if not g.winner and not g.draw_reason:
             st = status(g, g.turn)
-            if st == 'pinned':
-                g.log.append("   %s is mined shut and forfeits the turn"
-                             % ('White' if g.turn == 'w' else 'Black'))
+            stuck = 0                  # sides in a row with no move at all
+            while st in ('pinned', 'blocked'):
+                stuck = stuck + 1 if st == 'blocked' else 0
+                if stuck == 2:
+                    g.draw_reason = 'neither side can move'
+                    g.log.append("DRAW - neither side can move")
+                    st = None
+                    break
+                g.log.append("   %s %s and forfeits the turn"
+                             % ('White' if g.turn == 'w' else 'Black',
+                                'is mined shut' if st == 'pinned'
+                                else 'has no move'))
                 g.end_turn()
-                st = status(g, g.turn)
+                st = None
+                if not g.winner and not g.draw_reason:
+                    st = status(g, g.turn)
             if st == 'checkmate':
                 g.winner = opp(g.turn)
                 g.log.append("CHECKMATE - %s wins"
                              % ('White' if g.winner == 'w' else 'Black'))
                 st = None
-            elif st == 'stalemate':
-                g.draw_reason = 'stalemate'
-                g.log.append("STALEMATE - draw")
-                st = None
-            else:
+            elif not g.winner and not g.draw_reason:
                 legal = [[_k(a), _k(b)] for a, b in legal_moves(g, g.turn)]
 
         tray = {}
@@ -320,23 +327,11 @@ class Session:
         if not g.chain:
             did_respawn = bot_respawn(g)
         if g.chain:
-            sq, mode = g.chain['sq'], g.chain['mode']
-            q, caps = gen_moves(g.board, g.mines, sq[0], sq[1], g.cfg, mode)
-            best = 0.0
-            for d in caps:
-                v = swing(g, sq, d)
-                if v > best:
-                    best = v
-            if caps and (level == 'random' or best > 0):
-                if level == 'random':
-                    d = random.choice(list(caps))
-                else:
-                    d = max(caps, key=lambda x: swing(g, sq, x))
-                return {'src': _k(sq), 'dst': _k(d), 'respawned': did_respawn}
-            if mode == 'knight' and q:
-                d = random.choice(list(q))
-                return {'src': _k(sq), 'dst': _k(d), 'respawned': did_respawn}
-            return {'endTurn': True, 'respawned': did_respawn}
+            d = chain_choice(g, greedy=(level != 'random'))
+            if d is None:
+                return {'endTurn': True, 'respawned': did_respawn}
+            return {'src': _k(g.chain['sq']), 'dst': _k(d),
+                    'respawned': did_respawn}
         legal = legal_moves(g, g.turn)
         if not legal:
             return {'endTurn': True, 'respawned': did_respawn}

@@ -33,10 +33,10 @@ g=G([('e1','wK'),('a8','bK'),('h4','sb'),
 g.apply(S('c1'),S('f4'))
 assert g.score['w']['kills']==4; print("  bishop 4-kill blast: works")
 
-# self-fire + CP debt
+# self-fire: your own piece earns and costs nothing
 g=G([('e1','wK'),('h8','bK'),('a1','wR'),('a3','wP'),('a4','bQ')])
 g.apply(S('a1'),S('a3'))
-assert g.cp['w']==-2+1 and g.dead['w']==['P']; print("  deliberate self-fire: works")
+assert g.cp['w']==1 and g.dead['w']==['P']; print("  deliberate self-fire: works")
 
 # CP economy + respawn + one life
 g=G([('e1','wK'),('h8','bK')]); g.cp['w']=6; g.dead['w']=['Q']; g.turn='w'

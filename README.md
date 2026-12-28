@@ -55,8 +55,7 @@ Standard board, standard pieces, standard starting position.
 
 ## The goal
 
-Checkmate the enemy King, exactly as in chess. There is no capturing your way to
-victory — the King must be trapped.
+Checkmate the enemy King, or capture him. Either one wins.
 
 The one other way to lose: **if a snail reaches your King, you lose on the
 spot.** See *Sudden death* below.
@@ -94,8 +93,8 @@ clean over. A pawn can step onto a mine but cannot double-step past one, and
 neither king can castle across one.
 
 **It pins whatever lands on it.** The piece cannot move on its very next turn.
-The mine is spent. The piece is not captured or disabled otherwise; it still
-defends, still attacks, and can still be taken.
+The mine is spent. The piece can still be taken, and until it can move again it
+gives no check.
 
 The pin belongs to the **piece**, not to the square. Kill a pinned piece and
 the pin dies with it — whatever takes its place arrives free, whether it
@@ -117,8 +116,8 @@ pin, the mine is simply gone. Kings are minesweepers, and a king can never be
 pinned by one.
 
 Two more things to remember: **snails crawl straight over mines**, which do not
-slow them at all. And if every legal move you have is mined shut, that is not a
-stalemate — you forfeit the turn and play passes to your opponent.
+slow them at all. And if every legal move you have is mined shut, you
+forfeit the turn and play passes to your opponent.
 
 If a pawn reaches the last rank it promotes immediately and **the turn ends**.
 
@@ -172,8 +171,7 @@ Anything that starts inside a zone works normally, and may leave it freely.
 **What the zone does not stop:**
 
 - An ordinary capture. Any piece may walk in and take one target per turn, so
-  guards must be picked off one at a time.
-- Check. A King in the line of an enemy Rook is in check regardless.
+  guards must be picked off one at a time. That includes the King himself.
 
 A Bishop that lands *inside* a zone still detonates — each blast tile is
 resolved on its own, so unshielded neighbours die and shielded ones don't.
@@ -188,7 +186,7 @@ never target their own King.
 
 Killing your own piece earns no CP and costs none.
 
-**A King can only ever be taken by a direct capture** — never by a beam, a
+**A King can only ever be taken by an ordinary capture** — never by a beam, a
 blast, or a chain link, in either direction.
 
 ## Command Points and respawning
@@ -206,6 +204,9 @@ ranks**. It is a free action — you still move that turn. One respawn per turn.
 **On the turn it arrives, a respawned piece may not move into a Fortress Zone** —
 any zone, even one it was placed inside. From the next turn it is an ordinary
 piece.
+
+**Respawning onto a mine sets it off.** The piece is pinned until your next turn.
+
 Drag the piece from the tray beside the board; unaffordable pieces are greyed
 out.
 
@@ -221,25 +222,26 @@ out.
 dot. When it dies again it is gone for the rest of the game. The King never
 respawns.
 
-## Check, checkmate, stalemate
+## Check and draws
 
-Because the King can only be taken by a **direct** capture, check ignores every
-special ability. You are in check if an enemy piece could capture your King with
-an ordinary capture on its next turn.
+**Check is a warning.** It means an enemy piece could take your King with an
+ordinary capture on its next turn. You do not have to answer it, and you may move
+your King into it.
 
-**The Fortress Zone does not prevent check.**
+**Capture** — if a King is left in check, he can be taken, and that wins.
 
-You may not make a move that leaves your own King in check.
+**Checkmate** — every move you have gets your King captured, and no affordable
+respawn can save you. The game ends there; nobody has to play the capture. A
+respawned piece may save you by blocking, or by moving to block or to take the
+attacker.
 
-**Checkmate** — you are in check and no move *and no affordable respawn* can
-save you. A respawned piece blocking the attack line is a legal escape, so mate
-is harder to land here than in chess.
+**Draw** — neither side has the pieces to take the other King. That means bare
+Kings, or no more than a single Knight or Bishop each, when neither side can
+afford a respawn.
 
-**Draws** — stalemate, threefold repetition, or insufficient material.
-Insufficient material means neither side can force mate *and* neither can afford
-a respawn: bare Kings, or a King with a single Knight or Bishop. A Rook or a
-Queen can still mate, so those are not a draw. A bare King with enough CP banked
-to buy a Queen is not a draw either — reinforcements count as material.
+**There is no stalemate.** If every move you have loses your King, that is
+checkmate, in check or not. If you have no move at all, you forfeit the turn.
+Repeating a position is not a draw either.
 
 ## Castling and en passant
 
@@ -271,7 +273,8 @@ They are a third faction answering to nobody:
   still have an opponent to deal with.
 - If a snail reaches the king it hunts, that side **loses immediately**.
 
-Once the snails are out there are no draws. They settle it.
+Once the snails are out they settle it. The only draw left is both Kings being
+eaten on the same crawl.
 
 They exist because the game needed a clock. Over 24 simulated games the longest
 ran 174 half-moves; without them, games cycled indefinitely on respawned
@@ -427,17 +430,17 @@ each under both rulesets. That is 1,000 games.
 
 This is how the Bishop's rule was settled. When he could not capture an adjacent
 piece he made 9.7% of kills, against 16.6% in standard chess. Letting him capture
-at any distance, with the blast still starting at three squares, brought him to
-16.1%.
+at any distance, with the blast still starting at three squares, brought him back
+level.
 
 | Share of kills | Combo Chess | Standard chess |
 |---|---|---|
-| Pawn | 18.9% | 16.7% |
-| Knight | 13.9% | 10.4% |
-| Bishop | 16.1% | 16.6% |
-| Rook | 26.6% | 23.2% |
-| Queen | 18.8% | 25.7% |
-| King | 5.6% | 7.3% |
+| Pawn | 18.7% | 16.7% |
+| Knight | 14.1% | 10.4% |
+| Bishop | 15.7% | 16.6% |
+| Rook | 26.0% | 23.2% |
+| Queen | 19.5% | 25.7% |
+| King | 6.1% | 7.3% |
 
 500 games per ruleset. Margins of error are about one point or less.
 

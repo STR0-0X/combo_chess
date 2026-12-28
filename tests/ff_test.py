@@ -21,7 +21,7 @@ print(" ->", g.log[-1])
 print("    CP:", g.cp['w'], "| board a3:", g.board[5][0],
       "a4:", g.board[4][0], "a5:", g.board[3][0])
 assert g.board[5][0]=='wR' and g.board[4][0] is None and g.board[3][0] is None
-assert g.cp['w'] == -2+1+1, g.cp['w']
+assert g.cp['w'] == 1+1, "two enemy kills; your own piece earns and costs nothing"
 
 # cannot shoot your own KING
 g2=cc.Game(CFG); g2.board=blank()

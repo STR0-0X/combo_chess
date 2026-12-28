@@ -39,7 +39,8 @@ def vanilla_cfg():
     cfg = combo_cfg()
     cfg.update(pawn_mines=0, pawn_chain=1, rook_penetration=0,
                bishop_min_range=1, bishop_blast_range=99,
-               respawns_per_turn=0, revivals=0, sudden_death_ply=0)
+               respawns_per_turn=0, revivals=0, sudden_death_ply=0,
+               repetition_draw=1)
     return cfg
 
 
@@ -53,24 +54,12 @@ class VanillaGame(cc.Game):
 
 
 def moves_for(game, ruleset):
-    legal = cc.legal_moves(game, game.turn)
-    if ruleset == 'vanilla':       # nor one for shooting your own pieces
-        legal = [(s, d) for s, d in legal
-                 if not (game.board[d[0]][d[1]] or ' ').startswith(game.turn)]
-    return legal
-
-
-def respawn(game):
-    """engine.bot_respawn, but ties are broken by the seed. The engine's own
-    tie-break follows Python's string hashing, which changes on every run."""
-    kinds = [k for k in sorted(set(game.dead[game.turn])) if game.can_respawn(k)]
-    squares = sorted(game.respawn_squares())
-    if not kinds or not squares:
-        return 0
-    random.shuffle(kinds)
-    kind = max(kinds, key=lambda k: cc.VALUE[k[0]])
-    game.respawn(kind, *random.choice(squares))
-    return 1
+    if ruleset == 'combo':
+        return cc.legal_moves(game, game.turn)
+    # Normal chess: you may not leave your King in check, and no setting turns
+    # off shooting your own pieces either.
+    return [(s, d) for s, d in cc.safe_moves(game, game.turn)
+            if not (game.board[d[0]][d[1]] or ' ').startswith(game.turn)]
 
 
 def play(ruleset, seed, level):
@@ -81,29 +70,24 @@ def play(ruleset, seed, level):
     while end is None:
         color = game.turn
         game.log = []              # snapshots copy the log; keep it short
-        if not moves_for(game, ruleset):
-            blocks = cc.blocking_respawns(game, color)
-            if blocks:             # only a respawn stops this mate
-                kind, sq = random.choice(blocks)
-                game.respawn(kind, *sq)
-                respawns += 1
-            elif cc.pinned_out(game, color):
-                game.end_turn()    # mined shut: the turn passes
-                continue
-            elif cc.in_check(game.board, game.mines, game.cfg, color):
-                game.winner, end = cc.opp(color), 'checkmate'
-                break
-            else:
-                end = 'stalemate'
-                break
-        else:
-            respawns += respawn(game)
-
+        if ruleset == 'combo':
+            respawns += cc.bot_respawn(game)
+            state = cc.status(game, color)
         legal = moves_for(game, ruleset)
-        if not legal:
-            game.end_turn()
+        if ruleset == 'vanilla':
+            state = None if legal else (
+                'checkmate' if cc.in_check(game.board, game.mines, game.cfg, color)
+                else 'stalemate')
+        if state == 'checkmate':
+            game.winner, end = cc.opp(color), 'checkmate'
             continue
-        src, dst = cc.bot_pick(game, level, legal)
+        if state == 'stalemate':
+            end = 'stalemate'
+            continue
+        if state in ('pinned', 'blocked'):
+            game.end_turn()        # no move to make: the turn passes
+            continue
+        src, dst = cc.bot_pick(game, level, legal, screened=ruleset == 'vanilla')
         kind = game.board[src[0]][src[1]][1]
         before = game.score[color]['kills']
         game.apply(src, dst)
@@ -119,7 +103,7 @@ def play(ruleset, seed, level):
         if end is None:
             if game.winner:        # snails can also land on a king as they arrive
                 shot = any(v[1] == 'K' for _, _, v in game.last_deaths)
-                end = 'king taken' if shot else 'snail'
+                end = 'king captured' if shot else 'snail'
             elif game.draw_reason:
                 end = game.draw_reason
             elif game.plies >= PLY_CAP:

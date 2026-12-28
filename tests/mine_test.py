@@ -19,8 +19,8 @@ names=lambda d: {cc.sq_name(*k):v for k,v in d.items()}
 # 1. a capture leaves a mine behind; a quiet move does not
 g=G([('e1','wK'),('a8','bK'),('d4','wP'),('e5','bP')])
 g.apply(S('d4'),S('e5'))
-print("  capture      ->", names(g.mines), "| supply", g.mine_supply['w'])
-assert names(g.mines)=={'d4':'w'} and g.mine_supply['w']==2
+print("  capture      ->", names(g.mines))
+assert names(g.mines)=={'d4':'w'}
 
 g=G([('e1','wK'),('a8','bK'),('d4','wP')])
 g.apply(S('d4'),S('d5'))
@@ -85,14 +85,14 @@ g.apply(S('a1'),S('a2'))
 assert not g.is_stunned(S('a2')) and S('a2') not in g.mines
 print("  king walks onto a mine   -> cleared, not pinned")
 
-# 8. being mined shut is a lost turn, not a stalemate
+# 8. being mined shut is a lost turn, not a draw
 g=G([('a1','wK'),('h8','bK')])
 g.stunned[S('a1')] = g.plies + 3
 assert cc.status(g,'w')=='pinned'
 print("  every move mined shut    -> 'pinned', the turn just passes")
 
-# a real stalemate is still a stalemate
+# having only moves that lose the king is checkmate
 g=G([('h1','wK'),('f2','bQ'),('a8','bK')])
-assert cc.status(g,'w')=='stalemate'
-print("  genuine stalemate        -> still a stalemate")
+assert cc.status(g,'w')=='checkmate'
+print("  only losing moves left   -> checkmate")
 print("\nMINE EDGE CASES PASSED")
