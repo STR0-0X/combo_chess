@@ -1,0 +1,56 @@
+# Starts a one-node Kubernetes cluster on a GitHub runner, plays 1,000 seeded
+# games across 20 pods, and prints the piece-balance report on the run page.
+name: Kubernetes self-play
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  selfplay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start the cluster
+        run: minikube start --driver=docker --cpus=max --memory=4096
+
+      - name: Build the image and load it into the cluster
+        run: |
+          docker build -t combo-selfplay:1 -f cluster/Dockerfile .
+          minikube image load combo-selfplay:1
+
+      - name: Run the job
+        run: |
+          kubectl apply -f cluster/job.yaml
+          kubectl wait --for=condition=complete job/combo-selfplay --timeout=45m
+
+      - name: Collect the results
+        run: |
+          kubectl logs -l app=combo-selfplay --tail=-1 > results.jsonl
+          python3 cluster/selfplay.py report results.jsonl > report.txt
+          {
+            echo '## Piece balance'
+            echo '```'
+            cat report.txt
+            echo '```'
+            echo '## Pods'
+            echo '```'
+            kubectl get job,pods -l app=combo-selfplay -o wide
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: results.jsonl
+
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          kubectl describe job combo-selfplay
+          kubectl get pods -o wide
+          kubectl get events --sort-by=.lastTimestamp | tail -30
